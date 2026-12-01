@@ -116,6 +116,38 @@ def main(run_dir: Path, name: str = None, thresholds=DEFAULT_THRESHOLDS):
     plt.close(fig)
     print(f"  [pauc] zoomed ROC (FPR <= {tmax:g}): "
           f"1_inference/roc_auc_ppartial_{name}.png/.pdf/.svg")
+
+    # Marked full ROC: same curves over [0, 1] with one dot per tool at
+    # each requested FPR, and the TPR at the first threshold in the legend.
+    t0 = thresholds[0]
+    fig, ax = plt.subplots(figsize=(8.5, 7.5), dpi=300)
+    for label in sorted(curves, key=lambda x: order_idx.get(x, 999)):
+        fpr, tpr = curves[label]
+        style = PALETTE.get(label, {"color": "#333333", "ls": "-", "lw": 1.8})
+        ax.plot(fpr, tpr, color=style["color"], linestyle=style["ls"],
+                linewidth=style["lw"],
+                label=f"{label} (TPR@{t0:g} = {np.interp(t0, fpr, tpr):.2f})")
+        for t in thresholds:
+            ax.plot(t, np.interp(t, fpr, tpr), "o", color=style["color"],
+                    markeredgecolor="white", markeredgewidth=0.8, ms=7,
+                    zorder=5)
+    ax.plot([0, 1], [0, 1], color="grey", lw=1.2, ls="--",
+            label="Random Guess (AUC = 0.50)")
+    ax.set_xlim([-0.02, 1.02])
+    ax.set_ylim([-0.02, 1.02])
+    ax.set_xlabel("False Positive Rate (1 - Specificity)", fontsize=12,
+                  fontweight="bold")
+    ax.set_ylabel("True Positive Rate (Sensitivity)", fontsize=12,
+                  fontweight="bold")
+    ax.legend(loc="lower right", fontsize=9.2, frameon=True, framealpha=0.95)
+    ax.grid(True, linestyle=":", alpha=0.6)
+    plt.tight_layout()
+    out = run_dir / "1_inference" / f"roc_auc_marked_{name}"
+    for ext in ("png", "pdf", "svg"):
+        fig.savefig(out.with_suffix(f".{ext}"), bbox_inches="tight")
+    plt.close(fig)
+    print(f"  [pauc] marked ROC (dots at {', '.join(f'{t:g}' for t in thresholds)}): "
+          f"1_inference/roc_auc_marked_{name}.png/.pdf/.svg")
     return met
 
 
