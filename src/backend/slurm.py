@@ -38,24 +38,6 @@ class SlurmRunner(Runner):
     def run(self, tool: Tool) -> dict:
         print(f"  [{tool.name}] Submitting to Slurm...", flush=True)
 
-        if tool.short_name == "mldspp_75":
-            from src.backend.local import _pick_mldspp_split, _count_seqs
-            split = _pick_mldspp_split(self.pos_fasta)
-            if split is None:
-                return {
-                    "tool": tool.name, "category": tool.category,
-                    "success": False,
-                    "notes": (f"No mldspp_75 split for {_count_seqs(self.pos_fasta)} "
-                              f"positives — available: "
-                              f"{', '.join(s.name for s in (config.data_dir / 'benchmark').glob('mldspp_75_split_*.npz'))}"),
-                    "n_sequences": tool.n_sequences,
-                    "time_s": None, "throughput_seq_s": None,
-                    "wall_seconds": 0, "cpu_user_seconds": 0,
-                    "peak_ram_mb": 0, "peak_vram_mb": 0,
-                    "gpu_name": "", "gpu_available": False,
-                    "model_size_mb": tool.model_size_mb(), "intermediate_mb": 0,
-                }
-
         job_id = self._submit(tool)
         if not job_id:
             return self._failed(tool, "sbatch failed")
@@ -111,13 +93,6 @@ class SlurmRunner(Runner):
                 extra_args += f'  --batch-size {os.environ["PROMOTER_TOOLS_PROKBERT_BATCH"]}'
             if os.environ.get("PROMOTER_TOOLS_PROKBERT_PREFETCH", ""):
                 extra_args += f'  --prefetch-workers {os.environ["PROMOTER_TOOLS_PROKBERT_PREFETCH"]}'
-        if tool.short_name == "mldspp_75":
-            from src.backend.local import _pick_mldspp_split
-            split = _pick_mldspp_split(self.pos_fasta)
-            if split:
-                extra_args += f'  --split "{split}"'
-            else:
-                print(f"    WARNING: no mldspp_75 split for {self.pos_fasta.name} — job will be skipped")
 
         return f"""#!/bin/bash
 #SBATCH --output={config.temp_dir / f"{tool.short_name}_%j.out"}

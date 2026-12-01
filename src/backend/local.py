@@ -50,48 +50,6 @@ def _count_seqs(fasta: Path) -> int:
     return n
 
 
-def _pick_mldspp_split(pos_fasta: Path) -> Optional[str]:
-    """Pick the mldspp_75 split built for `pos_fasta` by size and name.
-
-    A split covers exactly n_pos positive sequences when len(train_idx) +
-    len(test_idx) == n_pos. When several splits share the same size (e.g.
-    d39v and scale_db_988, which are content-identical), the FASTA path is
-    used to disambiguate by name overlap (d39v, tigr4_high, scale_db, ...).
-    Returns the filename, or None if no (or ambiguous) split matches.
-    """
-    import re
-
-    n_pos = _count_seqs(pos_fasta)
-    fname = str(pos_fasta).lower()
-    candidates = []
-    for split in sorted((config.data_dir / "benchmark").glob("mldspp_75_split_*.npz")):
-        try:
-            d = np.load(split)
-            covered = len(d["train_idx"]) + len(d["test_idx"])
-        except Exception:
-            continue
-        if covered == n_pos:
-            candidates.append(split.name)
-    if not candidates:
-        return None
-    if len(candidates) == 1:
-        return candidates[0]
-    path_toks = set(re.split(r"[_\-.\\/]+", fname))
-    scored = []
-    for name in candidates:
-        sname = name.replace("mldspp_75_split_", "").replace(".npz", "")
-        s_toks = set(re.split(r"[_\-.]+", sname))
-        overlap = len(s_toks & path_toks)
-        if overlap > 0:
-            scored.append((overlap, name))
-    if not scored:
-        return None
-    scored.sort(reverse=True)
-    best_overlap = scored[0][0]
-    winners = [name for ov, name in scored if ov == best_overlap]
-    return winners[0] if len(winners) == 1 else None
-
-
 def _promotech_timeout(n_seqs: int) -> int:
     """Per-step subprocess timeout for PromoTech (predict + scan).
 
@@ -219,22 +177,6 @@ class LocalRunner(Runner):
                 cmd += ["--batch-size", os.environ["PROMOTER_TOOLS_PROKBERT_BATCH"]]
             if os.environ.get("PROMOTER_TOOLS_PROKBERT_PREFETCH", ""):
                 cmd += ["--prefetch-workers", os.environ["PROMOTER_TOOLS_PROKBERT_PREFETCH"]]
-        if tool.short_name == "mldspp_75":
-            split_file = _pick_mldspp_split(self.pos_fasta)
-            if split_file is None:
-                return {
-                    "tool": tool.name, "category": tool.category,
-                    "wall_seconds": 0, "peak_ram_mb": 0, "peak_vram_mb": 0,
-                    "gpu_name": "", "gpu_available": False,
-                    "model_size_mb": 0, "intermediate_mb": 0,
-                    "n_sequences": tool.n_sequences,
-                    "throughput_seq_s": None, "time_s": None,
-                    "success": False,
-                    "notes": (f"No mldspp_75 split for {_count_seqs(self.pos_fasta)} "
-                              f"positives — available: "
-                              f"{', '.join(s.name for s in (config.data_dir / 'benchmark').glob('mldspp_75_split_*.npz'))}"),
-                }
-            cmd += ["--split", split_file]
         run_env = os.environ.copy()
         run_env["PATH"] = f"{env_bin}:{run_env['PATH']}"
         run_env["PYTHONPATH"] = str(ROOT)
@@ -332,8 +274,6 @@ class LocalRunner(Runner):
             wait_timeout = _promotech_timeout(n_seqs) * 2 + 300
         elif "fimo" in tool.short_name:
             wait_timeout = max(900, int(n_seqs / 40.0 * 3)) * 2 + 300
-        elif "meme" in tool.short_name:
-            wait_timeout = max(300, int(n_seqs / 40.0 * 3)) * 2 + 300
         elif "ipromp" in tool.short_name:
             wait_timeout = max(600, int(n_seqs / 3.6 * 2)) + 300
         elif "lcnn" in tool.short_name:

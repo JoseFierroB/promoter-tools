@@ -141,16 +141,11 @@ def main():
                          "(own dir or a sibling regime dir).")
     ap.add_argument("--only", nargs="*", default=None,
                     help="Tool keys to include (e.g. mldspp lcnn prokbert); "
-                         "default: canonical 7 tools.")
-    ap.add_argument("--all-tools", action="store_true",
-                    help="Include all 9 registry tools instead of the default 7")
+                         "default: all 7 tools.")
     ap.add_argument("--tag", default="",
                     help="Suffix for output files (e.g. _7tools), so filtered "
                          "runs don't overwrite the full outputs.")
     args = ap.parse_args()
-    if args.only is None and not args.all_tools:
-        from bench_labels import DEFAULT_TOOLS_7
-        args.only = list(DEFAULT_TOOLS_7)
 
     run_dir = Path(args.run_dir)
     pred_root = run_dir / "1_inference" / "predictions"

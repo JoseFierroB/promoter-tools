@@ -44,19 +44,17 @@ except Exception:
 
 REGISTRY_TO_DISPLAY = {
     "MLDSPP XGBoost": "MLDSPP [BDT]",
-    "MLDSPP XGBoost (75% spn)": "MLDSPP 75% [BDT]",
     "PromoTech RF-HOT (PG Max)": "PromoTech RF-HOT [RF]",
     "PromoterLCNN": "PromoterLCNN [CNN]",
     "Prompt MLP (B. subtilis 168)": "prompt [NN]",
     "ProkBERT-mini (NeuralBioInfo)": "ProkBERT-mini [gLM]",
     "iPro-MP (H. pylori)": "iPro-MP [gLM]",
     "FIMO + Prokaryote DB": "FIMO ProkDB [PWMs]",
-    "MEME Suite (STREME+FIMO)": "STREME+FIMO [motif]",
 }
 REGISTRY_ORDER = [
-    "MLDSPP XGBoost", "MLDSPP XGBoost (75% spn)", "PromoTech RF-HOT (PG Max)",
+    "MLDSPP XGBoost", "PromoTech RF-HOT (PG Max)",
     "PromoterLCNN", "Prompt MLP (B. subtilis 168)", "ProkBERT-mini (NeuralBioInfo)",
-    "iPro-MP (H. pylori)", "FIMO + Prokaryote DB", "MEME Suite (STREME+FIMO)",
+    "iPro-MP (H. pylori)", "FIMO + Prokaryote DB",
 ]
 
 
@@ -98,7 +96,7 @@ def main():
     ap.add_argument("--tools", nargs="*", default=None,
                     help="registry tool names for multi-tool mode")
     ap.add_argument("--all", action="store_true",
-                    help="all 9 tools in primary order (multi-tool mode)")
+                    help="all 7 tools in primary order (multi-tool mode)")
     ap.add_argument("--dataset", default="")
     ap.add_argument("--project-to", type=int, default=0,
                     help="multi-tool mode: dashed log-log projection to N "

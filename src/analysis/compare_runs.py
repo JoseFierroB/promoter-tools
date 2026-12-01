@@ -37,14 +37,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # registry `tool` names (resource_metrics.tsv) -> primary display labels (single source of truth)
 REGISTRY_TO_DISPLAY = {
     "MLDSPP XGBoost": "MLDSPP [BDT]",
-    "MLDSPP XGBoost (75% spn)": "MLDSPP 75% [BDT]",
     "Prompt MLP (B. subtilis 168)": "prompt [NN]",
     "ProkBERT-mini (NeuralBioInfo)": "ProkBERT-mini [gLM]",
     "iPro-MP (H. pylori)": "iPro-MP [gLM]",
     "PromoterLCNN": "PromoterLCNN [CNN]",
     "FIMO + Prokaryote DB": "FIMO ProkDB [PWMs]",
     "PromoTech RF-HOT (PG Max)": "PromoTech RF-HOT [RF]",
-    "MEME Suite (STREME+FIMO)": "STREME+FIMO [motif]",
 }
 
 try:
@@ -52,19 +50,17 @@ try:
 except Exception:
     TOOL_COLORS = {
         "MLDSPP [BDT]": "#F81D54",
-        "MLDSPP 75% [BDT]": "#55001C",
         "PromoTech RF-HOT [RF]": "#F1A52B",
         "PromoterLCNN [CNN]": "#973C04",
         "prompt [NN]": "#0060E6",
         "ProkBERT-mini [gLM]": "#734595",
         "iPro-MP [gLM]": "#BA9CEE",
         "FIMO ProkDB [PWMs]": "#2E9E5B",
-        "STREME+FIMO [motif]": "#18974C",
     }
     PRIMARY_ORDER = [
-        "MLDSPP [BDT]", "MLDSPP 75% [BDT]", "PromoTech RF-HOT [RF]",
+        "MLDSPP [BDT]", "PromoTech RF-HOT [RF]",
         "PromoterLCNN [CNN]", "prompt [NN]", "ProkBERT-mini [gLM]",
-        "iPro-MP [gLM]", "FIMO ProkDB [PWMs]", "STREME+FIMO [motif]",
+        "iPro-MP [gLM]", "FIMO ProkDB [PWMs]",
     ]
 
 
@@ -538,7 +534,7 @@ def main():
     p.add_argument("-o", "--output", default=None,
                    help="Comparison dir (default: inherited date+names from input runs)")
     p.add_argument("--exclude", nargs="*", default=None,
-                   help="Display labels to drop (e.g. 'MLDSPP 75pct [BDT]'); "
+                   help="Display labels to drop (e.g. 'FIMO ProkDB [PWMs]'); "
                         "useful for 7-tool cuts without touching run dirs")
     a = p.parse_args()
     if a.output:

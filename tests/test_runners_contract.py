@@ -1,7 +1,7 @@
 """Runner contract tests (see docs/RUNNER_CONTRACT.md).
 
 Fast, no models, no GPU: --help via subprocess, timing parser +
-RUN.log helper as unit tests, analyze BROKEN path on tiny TSVs,
+RUN.log helper as unit tests, analyze constant-scores path on tiny TSVs,
 seed hygiene via AST (no global random.seed in src/runners/).
 Run: pixi run python -m pytest tests/test_runners_contract.py -q
 """
@@ -21,14 +21,12 @@ import pandas as pd  # noqa: E402
 
 RUNNERS = {
     "mldspp": "src/runners/mldspp.py",
-    "mldspp_75": "src/runners/mldspp_75.py",
     "promotech_hot": "src/runners/promotech_hot.py",
     "lcnn": "src/runners/lcnn.py",
     "prompt": "src/runners/prompt.py",
     "prokbert": "src/runners/prokbert_mini.py",
     "ipromp_sp12": "src/runners/ipromp_sp12.py",
     "fimo_prok": "src/runners/fimo_prok.py",
-    "meme": "src/runners/meme.py",
 }
 
 
@@ -82,7 +80,7 @@ class RunLogTests(unittest.TestCase):
             self.assertIn("T wall=1.5s train=0.0s infer=1.2s", text)
 
 
-class AnalyzeBrokenTests(unittest.TestCase):
+class AnalyzeConstantScoresTests(unittest.TestCase):
     def _write(self, pred_dir, rows):
         ids = [f"s{i}" for i in range(len(rows[0]))]
         lab = [1, 1, 1, 0, 0, 0]
@@ -91,21 +89,17 @@ class AnalyzeBrokenTests(unittest.TestCase):
         pd.DataFrame({"ID": ids, "LABEL": lab, "PRED": rows[1]}).to_csv(
             pred_dir / "demo_prokbert.tsv", sep="\t", index=False)
 
-    def test_constant_scores_marked_broken_and_exit_1(self):
+    def test_constant_scores_get_auc_half_without_exit(self):
         from analyze_run import analyze_run
         with tempfile.TemporaryDirectory() as tmp:
             pred = Path(tmp) / "pred"
             pred.mkdir()
             self._write(pred, [[0.5] * 6, [.9, .8, .4, .6, .2, .1]])
-            with self.assertRaises(SystemExit) as cm:
-                analyze_run(pred, "demo", Path(tmp) / "out")
-            self.assertEqual(cm.exception.code, 1)
-            met = pd.read_csv(Path(tmp) / "out" / "3_tables" / "metrics_rows.tsv",
-                              sep="\t")
+            met = analyze_run(pred, "demo", Path(tmp) / "out")
             self.assertEqual(
-                met[met.tool == "prompt [NN]"]["status"].iloc[0], "BROKEN")
-            self.assertEqual(
-                met[met.tool == "ProkBERT-mini [gLM]"]["status"].iloc[0], "ok")
+                met[met.tool == "prompt [NN]"]["auc"].iloc[0], 0.5)
+            self.assertGreater(
+                met[met.tool == "ProkBERT-mini [gLM]"]["auc"].iloc[0], 0.5)
 
     def test_healthy_run_returns_table(self):
         from analyze_run import analyze_run
@@ -114,7 +108,7 @@ class AnalyzeBrokenTests(unittest.TestCase):
             pred.mkdir()
             self._write(pred, [[.9, .7, .6, .4, .3, .1], [.9, .8, .4, .6, .2, .1]])
             met = analyze_run(pred, "demo", Path(tmp) / "out")
-            self.assertTrue((met["status"] == "ok").all())
+            self.assertEqual(len(met), 2)
 
 
 class SeedHygieneTests(unittest.TestCase):

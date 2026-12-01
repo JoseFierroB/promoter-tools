@@ -30,15 +30,10 @@ if __name__ == "__main__":
     import argparse
     p = argparse.ArgumentParser(description="Per-run title-free ROC + AUC table.")
     p.add_argument("run_dir", help="Run root, primary alias or predictions directory")
-    p.add_argument("--tools", default=None, help="Comma-separated registry keys to include")
-    p.add_argument("--all-tools", action="store_true",
-                   help="Include all 9 registry tools instead of the default 7")
+    p.add_argument("--tools", default=None, help="Comma-separated registry keys to include (default: all 7 tools)")
     a = p.parse_args()
     if a.tools:
         only = {t.strip() for t in a.tools.split(",") if t.strip()}
-    elif a.all_tools:
-        only = None
     else:
-        from bench_labels import DEFAULT_TOOLS_7
-        only = set(DEFAULT_TOOLS_7)
+        only = None
     main(Path(a.run_dir), only)

@@ -43,7 +43,7 @@ def confusion_at_best(y_true, y_score):
             "specificity": spec, "precision": prec, "f1": f1, "accuracy": acc}
 
 
-def main(run_dir: Path, n_bootstrap: int = 500, only=None, all_tools=False):
+def main(run_dir: Path, n_bootstrap: int = 500, only=None):
     requested = Path(run_dir)
     layout = RunLayout.resolve(requested)
     run_dir = layout.root
@@ -52,12 +52,6 @@ def main(run_dir: Path, n_bootstrap: int = 500, only=None, all_tools=False):
     if not pred_root.exists():
         print(f"ERROR: no predictions/ in {run_dir}")
         sys.exit(2)
-    if only is None and not all_tools:
-        try:
-            from bench_labels import DEFAULT_TOOLS_7
-        except ImportError:
-            from src.analysis.bench_labels import DEFAULT_TOOLS_7
-        only = list(DEFAULT_TOOLS_7)
 
     scored = {}
     for key, (label, y_true, y_score) in load_all(pred_root, name, only).items():
@@ -104,7 +98,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Per-run confusion + CI + DeLong metrics.")
     p.add_argument("run_dir", help="Run dir (output/<date>_runs/<name>/<config>/)")
     p.add_argument("--bootstrap", type=int, default=500, help="Bootstrap replicates for AUC CI")
-    p.add_argument("--only", nargs="*", default=None, help="Tool keys to include; default: canonical 7 tools")
-    p.add_argument("--all-tools", action="store_true", help="Include all 9 registry tools instead of the default 7")
+    p.add_argument("--only", nargs="*", default=None, help="Tool keys to include (default: all 7 tools)")
     a = p.parse_args()
-    main(Path(a.run_dir), a.bootstrap, a.only, a.all_tools)
+    main(Path(a.run_dir), a.bootstrap, a.only)

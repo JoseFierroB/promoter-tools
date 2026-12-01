@@ -112,19 +112,6 @@ PROMOTER_TOOLS = {
         gpu_capable=False,
         notes="Model is tiny (<1MB), trained on-the-fly",
     ),
-    "mldspp_75": Tool(
-        name="MLDSPP XGBoost (75% spn)",
-        short_name="mldspp_75",
-        category="ML",
-        pixi_env=config.mldspp_dir / "pixi.toml",
-        outputs=[
-            ROOT / "output/predictions/mldspp_75spn_pos.csv",
-            ROOT / "output/predictions/mldspp_75spn_neg.csv",
-        ],
-        model_paths=[],
-        gpu_capable=False,
-        notes="75% S. pneumoniae in training — data leakage, for reference only",
-    ),
     "ipromp_sp12": Tool(
         name="iPro-MP (H. pylori)",
         short_name="ipromp_sp12",

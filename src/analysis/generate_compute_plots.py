@@ -30,12 +30,10 @@ def _c(display: str, fallback: str) -> str:
 
 PALETTE = {
     "MLDSPP XGBoost":                {"short": "MLDSPP",      "method": "BDT",   "color": _c("MLDSPP [BDT]", "#F81D54"), "marker": "v"},
-    "MLDSPP XGBoost (75% spn)":      {"short": "MLDSPP 75%",  "method": "BDT",   "color": _c("MLDSPP 75% [BDT]", "#55001C"), "marker": "^"},
     "PromoterLCNN":                  {"short": "PromoterLCNN","method": "CNN",   "color": _c("PromoterLCNN [CNN]", "#973C04"), "marker": "s"},
     "FIMO + Prokaryote DB":          {"short": "FIMO",        "method": "PWMs",  "color": _c("FIMO ProkDB [PWMs]", "#2E9E5B"), "marker": "D"},
     "PromoTech RF-HOT (PG Max)":     {"short": "PromoTech",   "method": "RF",    "color": _c("PromoTech RF-HOT [RF]", "#F1A52B"), "marker": "P"},
     "iPro-MP (H. pylori)":           {"short": "iPro-MP",     "method": "gLM",   "color": _c("iPro-MP [gLM]", "#BA9CEE"), "marker": "o"},
-    "MEME Suite (STREME+FIMO)":      {"short": "MEME",        "method": "motif", "color": _c("STREME+FIMO [motif]", "#18974C"), "marker": "o"},
     "Prompt MLP (B. subtilis 168)":  {"short": "Prompt",      "method": "NN",    "color": _c("prompt [NN]", "#0060E6"), "marker": "p"},
     "ProkBERT-mini (NeuralBioInfo)": {"short": "ProkBERT-mini", "method": "gLM", "color": _c("ProkBERT-mini [gLM]", "#734595"), "marker": "h"},
 }
@@ -46,7 +44,6 @@ def _short_label(tool_name: str) -> str:
     if meta:
         return f"{meta['short']}\n({meta['method']})"
     fallback = {
-        "MEME Suite (STREME+FIMO)": "MEME\n(STREME+FIMO)",
         "Prompt MLP (B. subtilis 168)": "Prompt\n(MLP)",
         "ProkBERT-mini (NeuralBioInfo)": "ProkBERT-mini\n(gLM)",
     }
@@ -101,14 +98,12 @@ def main_run(run_dir: Path):
             from bench_labels import TOOL_ORDER as _TO
             _legacy_to_primary = {
                 "MLDSPP XGBoost": "MLDSPP [BDT]",
-                "MLDSPP XGBoost (75% spn)": "MLDSPP 75% [BDT]",
                 "PromoTech RF-HOT (PG Max)": "PromoTech RF-HOT [RF]",
                 "PromoterLCNN": "PromoterLCNN [CNN]",
                 "Prompt MLP (B. subtilis 168)": "prompt [NN]",
                 "ProkBERT-mini (NeuralBioInfo)": "ProkBERT-mini [gLM]",
                 "iPro-MP (H. pylori)": "iPro-MP [gLM]",
                 "FIMO + Prokaryote DB": "FIMO ProkDB [PWMs]",
-                "MEME Suite (STREME+FIMO)": "STREME+FIMO [motif]",
             }
             def _tool_key(t):
                 c = _legacy_to_primary.get(t, t)

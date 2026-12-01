@@ -31,24 +31,20 @@ DS_DISPLAY = {
 
 # ---------------------------------------------------------------------------
 # Primary tool palette & order — single source of truth for all plots.
-# Grouped by method family (BDT → RF → CNN → NN → gLM → motif/PWM)
+# Grouped by method family (BDT → RF → CNN → NN → gLM → PWM)
 # so bars/lines/legends are always in the same, non-metric order.
 # ---------------------------------------------------------------------------
 TOOL_ORDER = [
     "MLDSPP [BDT]",
-    "MLDSPP 75% [BDT]",
     "PromoTech RF-HOT [RF]",
     "PromoterLCNN [CNN]",
     "prompt [NN]",
     "ProkBERT-mini [gLM]",
     "iPro-MP [gLM]",
     "FIMO ProkDB [PWMs]",
-    "STREME+FIMO [motif]",
 ]
 
-# Canonical 7-tool cut (default everywhere since 2026-11-02):
-# excludes MLDSPP 75% (superseded variant) and STREME+FIMO (motif baseline).
-# Registry keys (see analyze_run.TOOLS); display labels above.
+# Canonical 7 benchmark tools (registry keys, see analyze_run.TOOLS).
 DEFAULT_TOOLS_7 = [
     "mldspp",
     "promotech_hot",
@@ -62,14 +58,12 @@ DEFAULT_TOOLS_7 = [
 # exhaustive style map (color + line style for ROC, color for bars)
 PALETTE = {
     "MLDSPP [BDT]":       {"color": "#F81D54", "ls": "-",  "lw": 1.8, "method": "BDT"},
-    "MLDSPP 75% [BDT]":      {"color": "#55001C", "ls": "-",  "lw": 1.8, "method": "BDT"},
     "PromoTech RF-HOT [RF]": {"color": "#F1A52B", "ls": "-",  "lw": 1.9, "method": "RF"},
     "PromoterLCNN [CNN]":    {"color": "#973C04", "ls": "-",  "lw": 1.9, "method": "CNN"},
     "prompt [NN]":           {"color": "#0060E6", "ls": "-",  "lw": 1.8, "method": "NN"},
     "ProkBERT-mini [gLM]":   {"color": "#734595", "ls": "-",  "lw": 2.3, "method": "gLM"},
     "iPro-MP [gLM]":         {"color": "#BA9CEE", "ls": "-",  "lw": 2.1, "method": "gLM"},
-    "FIMO ProkDB [PWMs]":    {"color": "#2E9E5B", "ls": "--", "lw": 1.7, "method": "PWMs"},
-    "STREME+FIMO [motif]":   {"color": "#18974C", "ls": ":",  "lw": 1.7, "method": "motif"},
+    "FIMO ProkDB [PWMs]":    {"color": "#2E9E5B", "ls": "--",  "lw": 1.7, "method": "PWMs"},
 }
 
 # flat color map for bar plots (subset of PALETTE)

@@ -1,8 +1,8 @@
 # Promoter Prediction Benchmark — *S. pneumoniae* D39V & TIGR4
 
-Modular benchmark suite for bacterial promoter prediction. Extracts datasets from genomic annotations (GFF3 + FASTA), runs 9 prediction tools (deep learning, machine learning, and motif-based), and generates comparative metrics (AUC, F1, confusion matrix).
+Modular benchmark suite for bacterial promoter prediction. Extracts datasets from genomic annotations (GFF3 + FASTA), runs 7 prediction tools (deep learning, machine learning, and motif-based), and generates comparative metrics (AUC, F1, confusion matrix).
 
-**Tools:** iPro-MP (DNABERT-6), PromoterLCNN (CNN), PromoTech RF-HOT (Random Forest), MLDSPP (XGBoost, 0% and 75% spn variants), MEME Suite (STREME + FIMO), FIMO zero-shot against a unified prokaryote motif database, prompt (MLP), ProkBERT-mini (gLM).
+**Tools:** iPro-MP (DNABERT-6), PromoterLCNN (CNN), PromoTech RF-HOT (Random Forest), MLDSPP (XGBoost), FIMO zero-shot against a unified prokaryote motif database, prompt (MLP), ProkBERT-mini (gLM).
 
 **Everything runs without admin rights** — isolated pixi environments (one per tool: `tools/<tool>/pixi.toml`), using conda-forge (CUDA-enabled torch installed via pip from download.pytorch.org).
 
@@ -13,13 +13,13 @@ Modular benchmark suite for bacterial promoter prediction. Extracts datasets fro
 pixi install && for d in tools/*/; do (cd "$d" && pixi install); done
 
 # Download models (one-time)
-# See docs/DOWNLOADS.md
+# Models are downloaded on first use (see tools/*/DOWNLOADS or pixi tasks)
 
 # Run a single tool on the benchmark
 pixi run python src/cli.py run mldspp
 
 # Run on Slurm cluster (one job per tool)
-pixi run python src/cli.py run --slurm meme fimo_prok mldspp lcnn promotech_hot ipromp_sp12 prompt prokbert
+pixi run python src/cli.py run --slurm fimo_prok mldspp lcnn promotech_hot ipromp_sp12 prompt prokbert
 ```
 
 ## Benchmark
@@ -40,18 +40,18 @@ Latest 7-tool results on the default set (1cpu-gpu, `output/261027_runs/d39v_tig
 | prompt [NN] | 0.8219 |
 | FIMO ProkDB [PWMs] | 0.6871 |
 
-Commands and full metrics in `docs/WORKFLOW.md` and `docs/REPORT.md`.
+Commands: `pixi run python src/cli.py run --help`.
 
 ```bash
 # Run the benchmark locally (default dataset auto-selected).
-# No tool list = main 7 tools; --all-tools runs all 9; --only/-subset per script.
+# No tool list = all 7 tools; --only/-subset per script.
 pixi run python src/cli.py run \
   --pos data/benchmark/datasets/d39v_tigr4_hc_dedup_balanced/positives_81bp.fasta \
   --neg data/benchmark/datasets/d39v_tigr4_hc_dedup_balanced/negatives_81bp.fasta
 
-# Explicit 9-tool run, or drop tools from a comparison without touching run dirs:
-pixi run python src/cli.py run --all-tools [...]
-pixi run python src/analysis/compare_runs.py <run1> <run2> --exclude "MLDSPP 75pct [BDT]" -o <out>
+# Explicit tool list, or drop tools from a comparison without touching run dirs:
+pixi run python src/cli.py run mldspp promotech_hot lcnn prompt prokbert ipromp_sp12 fimo_prok [...]
+pixi run python src/analysis/compare_runs.py <run1> <run2> --exclude "FIMO ProkDB [PWMs]" -o <out>
 ```
 
 ## Project Structure
@@ -59,16 +59,16 @@ pixi run python src/analysis/compare_runs.py <run1> <run2> --exclude "MLDSPP 75p
 ```
 src/
 ├── cli.py              # Unified CLI (run/compare) — project + experimental datasets via --pos/--neg
-├── runners/            # 9 tool runners + shared helpers (_shared.py)
+├── runners/            # 7 tool runners + shared helpers (_shared.py)
 ├── benchmark/          # Tool registry + configuration (tools.d/*.toml)
 ├── backend/            # Local + Slurm execution backends
 ├── analysis/           # Metrics, ROC, statistics, resource & IGR plots
-└── dataset/            # TSS extraction, dataset builders, splits, annotation_conflicts
+└── dataset/            # TSS extraction + dataset builders
 
 pipeline/               # Shell entrypoints + legacy scripts (run_pipeline.sh)
 
 data/
-├── benchmark/          # Default hc_dedup_balanced set + splits + annotation_conflicts.tsv
+├── benchmark/          # Default hc_dedup_balanced set
 ├── benchmark/datasets/ # Versioned datasets (default: d39v_tigr4_hc_dedup_balanced)
 ├── benchmark_igr/      # Experimental: IGR benchmark (D39V 723 + TIGR4 subsets)
 ├── tigr4/              # TIGR4 TSS datasets (multiple tiers, S1_TSS.tsv)
@@ -78,8 +78,8 @@ experiments/igr/         # Experimental IGR modules — self-contained (builders
                          #   clustering, IGR metrics, MMseqs2 reproduction) + README
 
 tools/                   # External tool packages (each with OWN pixi.toml)
-├── meme/                # MEME Suite
-├── fimo/                # FIMO (own env, split from meme)
+├── meme/                # motif database used by FIMO (unified_prokaryote.meme)
+├── fimo/                # FIMO (own env)
 ├── iPro-MP/             # DNABERT-6 models
 ├── MLDSPP-Promoter-prediction/
 ├── Promotech/           # Random Forest promoter predictor
@@ -88,8 +88,8 @@ tools/                   # External tool packages (each with OWN pixi.toml)
 ├── prompt/              # Prompt runner env (split from ipro-mp)
 └── prokbert/            # ProkBERT-mini (own env, split from ipro-mp)
 
-output/                  # Generated outputs (gitignored) — see docs/REPO_LAYOUT.md
-├── <YYMMDD>_runs/<name>/<config>/  # one run = capsule (MANIFEST+STATUS+RUN.log,
+output/                  # Generated outputs (gitignored)
+├── <YYMMDD>_runs/<name>/<config>/  # one run = one dir (RUN.log,
 │                                   #   1_inference/ 2_resources/ 3_tables/)
 ├── comparisons/         # cross-run figures + TSVs (no prediction copies)
 ├── experiments/         # A/B prefetch TSVs
@@ -102,7 +102,7 @@ output/                  # Generated outputs (gitignored) — see docs/REPO_LAYO
 
 - **Pixi** (package manager) — committed `pixi.lock` files ensure reproducible environments
 - **Python** per environment via pixi (root 3.10; tool envs 3.9-3.12 — e.g. PromoterLCNN needs 3.9 for TF 2.6)
-- **GPU** optional — DL tools benefit from CUDA (LCNN pinned to sm_86 GPU: TF 2.6 has no sm_120 kernels and JIT-compiles ~10 min on RTX 5090; see docs/RUNNING.md for GPU assignment)
+- **GPU** optional — DL tools benefit from CUDA (LCNN pinned to sm_86 GPU: TF 2.6 has no sm_120 kernels and JIT-compiles ~10 min on RTX 5090)
 - For non-pixi users: `requirements.txt` lists core dependencies
 
 ## Dependencies note

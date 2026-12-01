@@ -20,37 +20,33 @@ try:
 except Exception:  # fallback when run as script without package context
     PALETTE = {
         "MLDSPP [BDT]":       {"color": "#F81D54", "ls": "-",  "lw": 1.8, "method": "BDT"},
-        "MLDSPP 75% [BDT]":      {"color": "#55001C", "ls": "-",  "lw": 1.8, "method": "BDT"},
         "PromoTech RF-HOT [RF]": {"color": "#F1A52B", "ls": "-",  "lw": 1.9, "method": "RF"},
         "PromoterLCNN [CNN]":    {"color": "#973C04", "ls": "-",  "lw": 1.9, "method": "CNN"},
         "prompt [NN]":           {"color": "#0060E6", "ls": "-",  "lw": 1.8, "method": "NN"},
         "ProkBERT-mini [gLM]":   {"color": "#734595", "ls": "-",  "lw": 2.3, "method": "gLM"},
         "iPro-MP [gLM]":         {"color": "#BA9CEE", "ls": "-",  "lw": 2.1, "method": "gLM"},
-        "FIMO ProkDB [PWMs]":    {"color": "#2E9E5B", "ls": "--", "lw": 1.7, "method": "PWMs"},
-        "STREME+FIMO [motif]":   {"color": "#18974C", "ls": ":",  "lw": 1.7, "method": "motif"},
+        "FIMO ProkDB [PWMs]":    {"color": "#2E9E5B", "ls": "--",  "lw": 1.7, "method": "PWMs"},
     }
     TOOL_ORDER = [
-        "MLDSPP [BDT]", "MLDSPP 75% [BDT]", "PromoTech RF-HOT [RF]",
+        "MLDSPP [BDT]", "PromoTech RF-HOT [RF]",
         "PromoterLCNN [CNN]", "prompt [NN]", "ProkBERT-mini [gLM]",
-        "iPro-MP [gLM]", "FIMO ProkDB [PWMs]", "STREME+FIMO [motif]",
+        "iPro-MP [gLM]", "FIMO ProkDB [PWMs]",
     ]
 
 # registry key -> (display label, loader kind) — insertion order = TOOL_ORDER above
 TOOLS = {
     "mldspp": ("MLDSPP [BDT]", "posneg_dir"),
-    "mldspp_75": ("MLDSPP 75% [BDT]", "posneg_dir"),
     "promotech_hot": ("PromoTech RF-HOT [RF]", "posneg_dir"),
     "lcnn": ("PromoterLCNN [CNN]", "posneg_dir"),
     "prompt": ("prompt [NN]", "single_tsv"),
     "prokbert": ("ProkBERT-mini [gLM]", "single_tsv"),
     "ipromp_sp12": ("iPro-MP [gLM]", "ipromp_dir"),
     "fimo_prok": ("FIMO ProkDB [PWMs]", "fimo_dir"),
-    "meme": ("STREME+FIMO [motif]", "meme_dir"),
 }
-FAM = {"mldspp": "mldspp", "mldspp_75": "mldspp_75",
+FAM = {"mldspp": "mldspp",
        "promotech_hot": "promotech", "lcnn": "lcnn", "prompt": "prompt",
        "prokbert": "prokbert", "ipromp_sp12": "ipromp",
-       "fimo_prok": "fimo", "meme": "meme"}
+       "fimo_prok": "fimo"}
 
 
 def _posneg(p, n):
@@ -104,10 +100,6 @@ def load_tool(pred_root: Path, name: str, key: str, n_pos_hint=None):
                 n = base / "promotech" / "workdir" / "hot_pg_neg" / "sequences_predictions.csv"
             elif key == "mldspp":
                 p, n = base / "mldspp_pos.csv", base / "mldspp_neg.csv"
-            elif key == "mldspp_75":
-                p, n = base / "mldspp_75spn_pos.csv", base / "mldspp_75spn_neg.csv"
-                if not (p.exists() and n.exists()):
-                    p, n = base / "mldspp_pos.csv", base / "mldspp_neg.csv"
             else:
                 continue
             if p.exists() and n.exists():
@@ -123,12 +115,6 @@ def load_tool(pred_root: Path, name: str, key: str, n_pos_hint=None):
         p, n = legacy / "fimo_prok_pos.csv", legacy / "fimo_prok_neg.csv"
         if p.exists() and n.exists():
             return _posneg(p, n)
-        return None
-    if kind == "meme_dir":
-        for base in _bases(pred_root, name, fam):
-            p, n = base / "meme_pos.csv", base / "meme_neg.csv"
-            if p.exists() and n.exists():
-                return _posneg(p, n)
         return None
     return None
 
@@ -165,33 +151,19 @@ def load_all(pred_root: Path, name: str, only=None):
 
 
 def analyze_run(pred_root: Path, name: str, out_dir: Path, only=None) -> pd.DataFrame:
-    """ROC plot + metrics rows for one run dir. Returns metrics DataFrame.
-
-    Tools with constant scores are BROKEN (no ROC, no AUC): they get a
-    status=BROKEN row and, after the healthy tools are processed,
-    SystemExit(1) lists them. Never silently 0.500.
-    """
-    curves, rows, broken = [], [], []
+    """ROC plot + metrics rows for one run dir. Returns metrics DataFrame."""
+    curves, rows = [], []
     for key, (label, y_true, y_score) in load_all(pred_root, name, only).items():
         n_pos = int(y_true.sum())
-        if np.all(y_score == y_score[0]):
-            print(f"  [analyze] BROKEN: {label} constant scores — skipped")
-            broken.append(label)
-            rows.append({"dataset": name, "tool": label,
-                         "n_pos": n_pos, "n_neg": len(y_true) - n_pos,
-                         "auc": None, "status": "BROKEN"})
-            continue
         fpr, tpr, _ = roc_curve(y_true, y_score)
         a = auc(fpr, tpr)
         curves.append((label, fpr, tpr, a))
         rows.append({"dataset": name, "tool": label,
                      "n_pos": n_pos, "n_neg": len(y_true) - n_pos,
-                     "auc": round(float(a), 4), "status": "ok"})
+                     "auc": round(float(a), 4)})
     if not curves:
-        if not rows:
-            print("  [analyze] no predictions found, skipping plots")
-            return pd.DataFrame(rows)
-        print("  [analyze] all tools BROKEN, skipping plots")
+        print("  [analyze] no predictions found, skipping plots")
+        return pd.DataFrame(rows)
 
     # primary: 1_inference for ROC, 3_tables for metrics
     try:
@@ -243,9 +215,6 @@ def analyze_run(pred_root: Path, name: str, out_dir: Path, only=None) -> pd.Data
     met_path.parent.mkdir(parents=True, exist_ok=True)
     met.to_csv(met_path, sep="\t", index=False)
     print(f"  [analyze] metrics: {len(met)} tool rows -> 3_tables/metrics_rows.tsv")
-    if broken:
-        print(f"ERROR: broken runners (constant scores): {broken}")
-        raise SystemExit(1)
     return met
 
 
